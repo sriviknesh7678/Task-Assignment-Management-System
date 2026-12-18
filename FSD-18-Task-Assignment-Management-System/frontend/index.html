@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Task Assignment Management System | FSD-18</title>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+    <div id="app">
+        <header class="topbar">
+            <div class="topbar-brand">
+                <span class="brand-badge">FSD-18</span>
+                <div>
+                    <h1>Task Assignment Management System</h1>
+                    <p class="subtitle">Schedule-Enforced Role-Based Task &amp; Progress Tracking</p>
+                </div>
+            </div>
+            <div id="user-controls" class="topbar-user hidden">
+                <span id="user-name-label" class="user-name"></span>
+                <span id="user-role-badge" class="role-badge"></span>
+                <button id="logout-btn" class="btn btn-secondary btn-sm" type="button">Logout</button>
+            </div>
+        </header>
+
+        <div id="toast" class="toast hidden" role="alert"></div>
+
+        <!-- Authentication Views -->
+        <main id="auth-section" class="auth-container">
+            <div class="card auth-card">
+                <div class="auth-tabs" role="tablist">
+                    <button id="tab-login" class="tab-btn active" type="button">Login</button>
+                    <button id="tab-register" class="tab-btn" type="button">Register</button>
+                </div>
+
+                <form id="login-form" class="form-stack">
+                    <h2>Sign In</h2>
+                    <p class="muted">Log in with your MANAGER or MEMBER account.</p>
+
+                    <label class="field">
+                        <span>Email Address</span>
+                        <input id="login-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+                    </label>
+
+                    <label class="field">
+                        <span>Password</span>
+                        <input id="login-password" type="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+                    </label>
+
+                    <button id="login-submit-btn" class="btn btn-primary" type="submit">Login</button>
+                </form>
+
+                <form id="register-form" class="form-stack hidden">
+                    <h2>Create Account</h2>
+                    <p class="muted">Register as a Manager (create &amp; assign tasks) or Member (track assigned tasks).</p>
+
+                    <label class="field">
+                        <span>Full Name</span>
+                        <input id="reg-name" type="text" required maxlength="100" placeholder="Ananya Rao" autocomplete="name" />
+                    </label>
+
+                    <label class="field">
+                        <span>Email Address</span>
+                        <input id="reg-email" type="email" required maxlength="180" placeholder="ananya@example.com" autocomplete="email" />
+                    </label>
+
+                    <label class="field">
+                        <span>Password (min 6 characters)</span>
+                        <input id="reg-password" type="password" required minlength="6" maxlength="100" placeholder="••••••••" autocomplete="new-password" />
+                    </label>
+
+                    <label class="field">
+                        <span>Role</span>
+                        <select id="reg-role" required>
+                            <option value="MANAGER">MANAGER — Create tasks &amp; assign to members</option>
+                            <option value="MEMBER">MEMBER — View assigned tasks &amp; update progress</option>
+                        </select>
+                    </label>
+
+                    <button id="register-submit-btn" class="btn btn-primary" type="submit">Register</button>
+                </form>
+
+                <div class="api-config-row">
+                    <label class="field-inline">
+                        <span>Backend API URL:</span>
+                        <input id="api-url-input" type="url" placeholder="http://localhost:8081" />
+                        <button id="save-api-url-btn" class="btn btn-secondary btn-sm" type="button">Apply</button>
+                    </label>
+                    <p id="api-status" class="api-status checking">Waking up / checking backend connection...</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- MANAGER Dashboard -->
+        <main id="manager-dashboard" class="dashboard-container hidden">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Tasks</span>
+                    <strong id="mgr-stat-tasks" class="stat-value">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Pending</span>
+                    <strong id="mgr-stat-pending" class="stat-value text-amber">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">In Progress</span>
+                    <strong id="mgr-stat-progress" class="stat-value text-blue">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Completed</span>
+                    <strong id="mgr-stat-completed" class="stat-value text-green">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Total Assignments</span>
+                    <strong id="mgr-stat-assignments" class="stat-value">0</strong>
+                </div>
+            </section>
+
+            <div class="dashboard-grid">
+                <div class="forms-column">
+                    <!-- Create Task Form -->
+                    <section class="card">
+                        <h2>Create Task</h2>
+                        <p class="muted">Rule: Deadline must not be earlier than assignment date or start date.</p>
+                        <form id="create-task-form" class="form-stack">
+                            <label class="field">
+                                <span>Task Title</span>
+                                <input id="task-title" type="text" required maxlength="150" placeholder="e.g., Implement JWT Auth Guard" />
+                            </label>
+
+                            <label class="field">
+                                <span>Description</span>
+                                <textarea id="task-desc" rows="3" maxlength="2000" placeholder="Acceptance criteria and task instructions..."></textarea>
+                            </label>
+
+                            <div class="field-row">
+                                <label class="field">
+                                    <span>Start Date</span>
+                                    <input id="task-start-date" type="date" required />
+                                </label>
+                                <label class="field">
+                                    <span>Deadline</span>
+                                    <input id="task-deadline" type="date" required />
+                                </label>
+                            </div>
+
+                            <div class="field-row">
+                                <label class="field">
+                                    <span>Assign to Member (Optional)</span>
+                                    <select id="task-member-id">
+                                        <option value="">-- Create unassigned --</option>
+                                    </select>
+                                </label>
+                                <label class="field">
+                                    <span>Assignment Date</span>
+                                    <input id="task-assignment-date" type="date" required />
+                                </label>
+                            </div>
+
+                            <button class="btn btn-primary" type="submit">Create Task</button>
+                        </form>
+                    </section>
+
+                    <!-- Assign Existing Task Form -->
+                    <section class="card">
+                        <h2>Assign Existing Task</h2>
+                        <p class="muted">Assign an existing task to a team member persistently.</p>
+                        <form id="assign-task-form" class="form-stack">
+                            <label class="field">
+                                <span>Select Task</span>
+                                <select id="assign-task-id" required>
+                                    <option value="">-- Select task --</option>
+                                </select>
+                            </label>
+
+                            <label class="field">
+                                <span>Select Member</span>
+                                <select id="assign-member-id" required>
+                                    <option value="">-- Select member --</option>
+                                </select>
+                            </label>
+
+                            <label class="field">
+                                <span>Assignment Date</span>
+                                <input id="assign-date" type="date" required />
+                            </label>
+
+                            <button class="btn btn-primary" type="submit">Assign Task</button>
+                        </form>
+                    </section>
+                </div>
+
+                <!-- Manager All Tasks & Assignments View -->
+                <div class="lists-column">
+                    <section class="card">
+                        <div class="section-header">
+                            <div>
+                                <h2>All Tasks &amp; Assignments</h2>
+                                <p class="muted">Real-time database state of all tasks and member progress.</p>
+                            </div>
+                            <button id="mgr-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+                        </div>
+                        <div id="mgr-tasks-list" class="items-list"></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <!-- MEMBER Dashboard -->
+        <main id="member-dashboard" class="dashboard-container hidden">
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">My Assigned Tasks</span>
+                    <strong id="mem-stat-total" class="stat-value">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Assigned</span>
+                    <strong id="mem-stat-assigned" class="stat-value text-amber">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">In Progress</span>
+                    <strong id="mem-stat-progress" class="stat-value text-blue">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Completed</span>
+                    <strong id="mem-stat-completed" class="stat-value text-green">0</strong>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="section-header">
+                    <div>
+                        <h2>My Assigned Tasks</h2>
+                        <p class="muted">Tasks assigned to your account. Update your progress status in real time.</p>
+                    </div>
+                    <button id="mem-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+                </div>
+                <div id="member-assignments-list" class="items-list"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

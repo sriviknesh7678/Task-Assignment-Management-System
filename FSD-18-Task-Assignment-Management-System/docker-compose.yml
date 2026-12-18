@@ -1,0 +1,11 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: fsd18-task-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - fsd18_mongo_data:/data/db
+
+volumes:
+  fsd18_mongo_data:
